@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
@@ -23,6 +24,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,10 +42,18 @@ import com.carlos.oceanscleanct.ui.theme.OceansCleanCTTheme
 import com.carlos.oceanscleanct.ui.view_model.MainViewModel
 import com.carlos.oceanscleanct.ui.view_model.MainViewModelFactory
 import java.text.SimpleDateFormat
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Date
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
+
+    companion object {
+        internal val sdf by lazy { DateTimeFormatter.ofPattern("MMM dd, HH:mm") }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -80,6 +90,13 @@ fun TaskListScreen(modifier: Modifier) { // Changed the repository to use a view
 
 //    tasks.addAll(state.listOfTasks)
 
+    val listState = rememberLazyListState()
+    LaunchedEffect(state.listOfTasks.size) {
+        if (state.listOfTasks.isNotEmpty()) {
+            listState.animateScrollToItem(state.listOfTasks.lastIndex)
+        }
+    }
+
     Column(
         modifier = modifier.fillMaxSize().padding(16.dp).imePadding() // Using modifier parent to respect the Scaffold padding and have a good UI consistency. Added the imePadding to avoid the keyboard cover the list.
     ) {
@@ -93,7 +110,6 @@ fun TaskListScreen(modifier: Modifier) { // Changed the repository to use a view
                 if (newTaskText.isNotBlank()) {
                     viewModel.addTask(Task(title = newTaskText.trim())) // To add new Tasks to the list is better to use the view model instead of the local commented tasks variable
                     newTaskText = ""
-                    Toast.makeText(context, "Task added", Toast.LENGTH_SHORT).show() // Added a simple message to provide user feedback.
                 } else {
                     Toast.makeText(context, "Please add a task name", Toast.LENGTH_SHORT).show() // Added a simple message to provide user feedback.
                 }
@@ -105,8 +121,8 @@ fun TaskListScreen(modifier: Modifier) { // Changed the repository to use a view
         Spacer(modifier = Modifier.height(16.dp))
 
         // Task list
-        LazyColumn {
-            items(items = state.listOfTasks) { task -> // Using state.listOfTasks for listening state changes.
+        LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxWidth()) {
+            items(items = state.listOfTasks, key = { it.hashCode() }) { task -> // Using state.listOfTasks for listening state changes.
                 TaskItem(task)
             }
         }
@@ -115,6 +131,9 @@ fun TaskListScreen(modifier: Modifier) { // Changed the repository to use a view
 
 @Composable
 fun TaskItem(task: Task) {
+    val formattedDate = remember(task.createdAt) {
+        formatTimestamp(task.createdAt)
+    }
     Card(
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
     ) {
@@ -123,13 +142,15 @@ fun TaskItem(task: Task) {
                 text = task.title, style = MaterialTheme.typography.bodyLarge
             )
             Text(
-                text = formatTimestamp(task.createdAt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                text = formattedDate, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
 }
 
 fun formatTimestamp(timestamp: Long): String {
-    val sdf = SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault())
-    return sdf.format(Date(timestamp))
+    return Instant
+        .ofEpochMilli(timestamp)
+        .atZone(ZoneId.systemDefault())
+        .format(MainActivity.sdf)
 }
