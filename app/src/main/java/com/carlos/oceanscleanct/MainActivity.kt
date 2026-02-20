@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -80,7 +81,7 @@ fun TaskListScreen(modifier: Modifier) { // Changed the repository to use a view
 //    tasks.addAll(state.listOfTasks)
 
     Column(
-        modifier = modifier.fillMaxSize().padding(16.dp) // Using modifier parent to respect the Scaffold padding and have a good UI consistency
+        modifier = modifier.fillMaxSize().padding(16.dp).imePadding() // Using modifier parent to respect the Scaffold padding and have a good UI consistency. Added the imePadding to avoid the keyboard cover the list.
     ) {
         // Input section
         Row(
